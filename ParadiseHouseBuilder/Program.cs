@@ -48,6 +48,8 @@ localizationOptions.RequestCultureProviders.Insert(0, new CookieRequestCulturePr
 });
 app.UseRequestLocalization(localizationOptions);
 
+app.UseStaticFiles();
+
 app.UseHttpsRedirection();
 app.UseRouting();
 
