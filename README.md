@@ -1,3 +1,5 @@
+[English](https://github.com/joao003/Paradise-House-Builder/blob/main/README.en.md) | **Português**
+
 ![logo](https://github.com/joao003/Paradise-House-Builder/blob/main/paradisehousebuilderlogo.png)
 
 Paradise House Builder é um aplicativo web de planejamento de moradia.
@@ -13,3 +15,4 @@ Paradise House Builder é um aplicativo web de planejamento de moradia.
 * Permite a preencher as informações sobre a moradia.
 * Permite a adicionar os produtos que vão estar na moradia.
 * O banco de dados é feito em MySQL.
+* Suporta Inglês e Português Brasileiro como idiomas e Reais, Dólares e Euro como moedas.
