@@ -29,15 +29,24 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-// Fixa a cultura em pt-BR: valores em R$ e números com vírgula decimal
-// são lidos e exibidos do mesmo jeito em qualquer computador.
-var ptBR = new CultureInfo("pt-BR");
-app.UseRequestLocalization(new RequestLocalizationOptions
+// Idiomas disponíveis: português e inglês. Ambos mantêm a moeda brasileira.
+var ptBR = (CultureInfo)new CultureInfo("pt-BR").Clone();
+var enUS = (CultureInfo)new CultureInfo("en-US").Clone();
+
+ptBR.NumberFormat.CurrencySymbol = "R$";
+enUS.NumberFormat.CurrencySymbol = "R$";
+
+var localizationOptions = new RequestLocalizationOptions
 {
     DefaultRequestCulture = new RequestCulture(ptBR),
-    SupportedCultures = new List<CultureInfo> { ptBR },
-    SupportedUICultures = new List<CultureInfo> { ptBR }
+    SupportedCultures = new List<CultureInfo> { ptBR, enUS },
+    SupportedUICultures = new List<CultureInfo> { ptBR, enUS }
+};
+localizationOptions.RequestCultureProviders.Insert(0, new CookieRequestCultureProvider
+{
+    CookieName = CookieRequestCultureProvider.DefaultCookieName
 });
+app.UseRequestLocalization(localizationOptions);
 
 app.UseHttpsRedirection();
 app.UseRouting();

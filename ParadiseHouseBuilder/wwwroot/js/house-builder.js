@@ -12,8 +12,47 @@
     const decimalSeparator = config.decimalSeparator || ',';
     const products = Array.isArray(config.products) ? config.products.slice() : [];
 
-    const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-    const placeLabels = { quarto: 'Quarto', banheiro: 'Banheiro', cozinha: 'Cozinha', sala: 'Sala' };
+    const currencySettings = {
+        BRL: { locale: 'pt-BR', rate: 1 },
+        USD: { locale: 'en-US', rate: 0.18 },
+        EUR: { locale: 'de-DE', rate: 0.16 }
+    };
+
+    let currencyCode = window.localStorage.getItem('preferredCurrency') || 'BRL';
+    if (!currencySettings[currencyCode]) {
+        currencyCode = 'BRL';
+    }
+
+    function getCurrency() {
+        const setting = currencySettings[currencyCode];
+        return new Intl.NumberFormat(setting.locale, { style: 'currency', currency: currencyCode });
+    }
+
+    function formatCurrency(price) {
+        const setting = currencySettings[currencyCode];
+        return getCurrency().format(price * setting.rate);
+    }
+
+    function convertSelectedCurrencyToBrl(price) {
+        const setting = currencySettings[currencyCode];
+        return roundMoney(setting.rate === 0 ? price : price / setting.rate);
+    }
+    const isEnglish = document.documentElement.lang === 'en';
+    const text = {
+        house: isEnglish ? 'House' : 'Casa',
+        apartment: isEnglish ? 'Apartment' : 'Apartamento',
+        purchase: isEnglish ? 'Purchase' : 'Compra',
+        rent: isEnglish ? 'Rent' : 'Aluguel',
+        monthlyRent: isEnglish ? 'Monthly rent:' : 'Aluguel mensal:',
+        housePrice: isEnglish ? 'House price:' : 'Preço da Casa:',
+        month: isEnglish ? '/month' : '/mês',
+        empty: isEnglish ? 'No products added yet.' : 'Nenhum produto adicionado ainda.',
+        remove: isEnglish ? 'Remove' : 'Remover',
+        removeAria: isEnglish ? 'Remove' : 'Remover'
+    };
+    const placeLabels = isEnglish
+        ? { quarto: 'Bedroom', banheiro: 'Bathroom', cozinha: 'Kitchen', sala: 'Living Room' }
+        : { quarto: 'Quarto', banheiro: 'Banheiro', cozinha: 'Cozinha', sala: 'Sala' };
 
     const typeInput = document.getElementById('type');
     const bedroomsInput = document.getElementById('rooms');
@@ -76,7 +115,7 @@
     }
 
     function formatUnitPrice(price) {
-        return currency.format(price * (isRent() ? pricing.rentMonthlyRate : 1));
+        return formatCurrency(price * (isRent() ? pricing.rentMonthlyRate : 1));
     }
 
     function updatePriceLabels() {
@@ -84,12 +123,12 @@
         const casaPrice = pricing.casa.basePrice;
         const apartmentPriceDifference = pricing.apartamento.basePrice - casaPrice;
         const rate = rent ? pricing.rentMonthlyRate : 1;
-        const suffix = rent ? '/mês' : '';
+        const suffix = rent ? text.month : '';
 
         houseTypeOptions.find((option) => option.value === 'casa').textContent =
-            `Casa (${currency.format(casaPrice * rate)}${suffix})`;
+            `${text.house} (${formatCurrency(casaPrice * rate)}${suffix})`;
         houseTypeOptions.find((option) => option.value === 'apartamento').textContent =
-            `Apartamento (+${currency.format(apartmentPriceDifference * rate)}${suffix})`;
+            `${text.apartment} (+${formatCurrency(apartmentPriceDifference * rate)}${suffix})`;
         bedroomPriceOutput.textContent = formatUnitPrice(pricing.pricePerBedroom);
         bathroomPriceOutput.textContent = formatUnitPrice(pricing.pricePerBathroom);
         parkingPriceOutput.textContent = formatUnitPrice(pricing.pricePerParkingSpace);
@@ -104,10 +143,10 @@
 
         const rent = isRent();
 
-        housePriceLabel.textContent = rent ? 'Aluguel mensal:' : 'Preço da Casa:';
-        housePriceOutput.value = currency.format(housePrice) + (rent ? '/mês' : '');
-        productsTotalOutput.textContent = currency.format(productsTotal);
-        totalPriceOutput.value = currency.format(housePrice + productsTotal);
+        housePriceLabel.textContent = rent ? text.monthlyRent : text.housePrice;
+        housePriceOutput.value = formatCurrency(housePrice) + (rent ? text.month : '');
+        productsTotalOutput.textContent = formatCurrency(productsTotal);
+        totalPriceOutput.value = formatCurrency(housePrice + productsTotal);
         totalHint.hidden = !rent;
     }
 
@@ -138,7 +177,7 @@
         productsContainer.replaceChildren();
 
         if (products.length === 0) {
-            productsContainer.append(element('p', 'produtos-vazio', 'Nenhum produto adicionado ainda.'));
+            productsContainer.append(element('p', 'produtos-vazio', text.empty));
             return;
         }
 
@@ -155,15 +194,15 @@
             info.append(
                 header,
                 element('div', 'produto-detalhe',
-                    `${product.stockQuantity} × ${currency.format(product.price)} = ${currency.format(subtotal)}`)
+                    `${product.stockQuantity} × ${formatCurrency(product.price)} = ${formatCurrency(subtotal)}`)
             );
             if (product.description) {
                 info.append(element('div', 'produto-descricao', product.description));
             }
 
-            const removeButton = element('button', 'btn btn-sm btn-outline-light', 'Remover');
+            const removeButton = element('button', 'btn btn-sm btn-outline-light', text.remove);
             removeButton.type = 'button';
-            removeButton.setAttribute('aria-label', `Remover ${product.name}`);
+            removeButton.setAttribute('aria-label', `${text.removeAria} ${product.name}`);
             removeButton.addEventListener('click', () => {
                 products.splice(index, 1);
                 renderProducts();
@@ -202,7 +241,7 @@
         products.push({
             name: productForm.elements['product-name'].value.trim(),
             description: productForm.elements['product-description'].value.trim(),
-            price: productForm.elements['product-price'].valueAsNumber,
+            price: convertSelectedCurrencyToBrl(productForm.elements['product-price'].valueAsNumber),
             stockQuantity: productForm.elements['product-quantity'].valueAsNumber,
             place: productForm.elements['product-place'].value
         });
@@ -213,6 +252,12 @@
     });
 
     productModal.addEventListener('hidden.bs.modal', () => productForm.reset());
+
+    window.addEventListener('currencychange', (event) => {
+        currencyCode = event.detail.currency;
+        renderProducts();
+        updatePrices();
+    });
 
     renderProducts();
     updatePrices();

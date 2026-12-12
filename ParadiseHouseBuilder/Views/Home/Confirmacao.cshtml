@@ -1,9 +1,10 @@
 @model HouseBuilderViewModel
+@using System.Globalization
 @{
     var house = Model.House;
     var isApartment = house.Type == "apartamento";
     var typeLabel = DisplayLabels.HouseType(house.Type);
-    var confirmedTitle = isApartment ? "Apartamento confirmado!" : "Casa confirmada!";
+    var confirmedTitle = isApartment ? LocalizationStrings.T("apartmentConfirmed") : LocalizationStrings.T("houseConfirmed");
     ViewData["Title"] = confirmedTitle;
 
     var placeOrder = new[] { "quarto", "banheiro", "cozinha", "sala" };
@@ -19,60 +20,60 @@
         <path d="M19 33.5 L28 42 L45 24" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
     <h1 class="display-4">@confirmedTitle</h1>
-    <p class="lead">Seu imóvel foi salvo. Confira os detalhes abaixo.</p>
+    <p class="lead">@LocalizationStrings.T("saved")</p>
 
     <section class="builder-section" aria-labelledby="casa-heading">
         <h2 id="casa-heading">@typeLabel</h2>
         <dl class="house-fields-grid resumo-grid text-start">
             <div class="house-field">
-                <dt class="form-label">Tipo:</dt>
+                <dt class="form-label">@LocalizationStrings.T("type")</dt>
                 <dd class="form-control read-only-price">@typeLabel</dd>
             </div>
             <div class="house-field">
-                <dt class="form-label">Modalidade:</dt>
+                <dt class="form-label">@LocalizationStrings.T("modality")</dt>
                 <dd class="form-control read-only-price">@DisplayLabels.TransactionType(house.TransactionType)</dd>
             </div>
             <div class="house-field resumo-endereco">
-                <dt class="form-label">Endereço:</dt>
+                <dt class="form-label">@LocalizationStrings.T("address")</dt>
                 <dd class="form-control read-only-price">@house.Address</dd>
             </div>
             <div class="house-field">
-                <dt class="form-label">Número de quartos:</dt>
+                <dt class="form-label">@LocalizationStrings.T("bedrooms"):</dt>
                 <dd class="form-control read-only-price">@house.Bedrooms</dd>
             </div>
             <div class="house-field">
-                <dt class="form-label">Número de banheiros:</dt>
+                <dt class="form-label">@LocalizationStrings.T("bathrooms"):</dt>
                 <dd class="form-control read-only-price">@house.Bathrooms</dd>
             </div>
             <div class="house-field">
-                <dt class="form-label">Número de vagas de garagem:</dt>
+                <dt class="form-label">@LocalizationStrings.T("parking"):</dt>
                 <dd class="form-control read-only-price">@house.ParkingSpaces</dd>
             </div>
             <div class="house-field">
-                <dt class="form-label">Área em metros quadrados:</dt>
+                <dt class="form-label">@LocalizationStrings.T("area"):</dt>
                 <dd class="form-control read-only-price">@house.SquareFeet.ToString("0.##") m²</dd>
             </div>
             <div class="house-field">
                 @if (house.IsRent)
                 {
-                    <dt class="form-label">Aluguel mensal:</dt>
-                    <dd class="form-control read-only-price">@house.Price.ToString("C")/mês</dd>
+                    <dt class="form-label">@LocalizationStrings.T("monthlyRent")</dt>
+                    <dd class="form-control read-only-price" data-price="@house.Price.ToString(CultureInfo.InvariantCulture)">@house.Price.ToString("C")@LocalizationStrings.T("perMonth")</dd>
                 }
                 else
                 {
-                    <dt class="form-label">Preço @(isApartment ? "do Apartamento" : "da Casa"):</dt>
-                    <dd class="form-control read-only-price">@house.Price.ToString("C")</dd>
+                    <dt class="form-label">@(isApartment ? LocalizationStrings.T("apartmentPrice") : LocalizationStrings.T("housePrice"))</dt>
+                    <dd class="form-control read-only-price" data-price="@house.Price.ToString(CultureInfo.InvariantCulture)">@house.Price.ToString("C")</dd>
                 }
             </div>
         </dl>
     </section>
 
     <section class="builder-section text-start" aria-labelledby="produtos-heading">
-        <h2 id="produtos-heading">Produtos @(isApartment ? "no apartamento" : "na casa")</h2>
+        <h2 id="produtos-heading">@(isApartment ? LocalizationStrings.T("productsInApartment") : LocalizationStrings.T("productsInHouse"))</h2>
 
         @if (productGroups.Count == 0)
         {
-            <p class="produtos-vazio">Nenhum produto foi adicionado.</p>
+            <p class="produtos-vazio">@LocalizationStrings.T("noProducts")</p>
         }
 
         @if (productGroups.Count > 0)
@@ -90,7 +91,7 @@
                                         <strong>@product.Name</strong>
                                     </div>
                                     <div class="produto-detalhe">
-                                        @product.StockQuantity × @product.Price.ToString("C") = @((product.Price * product.StockQuantity).ToString("C"))
+                                        @product.StockQuantity × <span data-price="@product.Price.ToString(CultureInfo.InvariantCulture)">@product.Price.ToString("C")</span> = <span data-price="@((product.Price * product.StockQuantity).ToString(CultureInfo.InvariantCulture))">@((product.Price * product.StockQuantity).ToString("C"))</span>
                                     </div>
                                     @if (!string.IsNullOrWhiteSpace(product.Description))
                                     {
@@ -104,25 +105,25 @@
             </div>
         }
 
-        <p class="produtos-subtotal">Total em produtos: <strong>@Model.ProductsTotal.ToString("C")</strong></p>
+        <p class="produtos-subtotal">@LocalizationStrings.T("productsTotal") <strong data-price="@Model.ProductsTotal.ToString(CultureInfo.InvariantCulture)">@Model.ProductsTotal.ToString("C")</strong></p>
     </section>
 
     <section class="builder-section confirmation-section" aria-label="Preço total">
         <div class="confirmation-content">
             <div class="confirmation-main">
                 <div class="total-field">
-                    <span class="form-label d-block">Preço Total:</span>
-                    <div class="form-control read-only-price">@Model.TotalPrice.ToString("C")</div>
+                    <span class="form-label d-block">@LocalizationStrings.T("totalPrice")</span>
+                    <div class="form-control read-only-price" data-price="@Model.TotalPrice.ToString(CultureInfo.InvariantCulture)">@Model.TotalPrice.ToString("C")</div>
                     @if (house.IsRent)
                     {
-                        <small class="total-dica text-start">1º mês de aluguel + produtos</small>
+                        <small class="total-dica text-start">@LocalizationStrings.T("rentHint")</small>
                     }
                 </div>
                 <div class="confirmacao-acoes">
-                    <a asp-action="Index" asp-route-id="@house.Id" class="btn btn-solid theme-primary">Editar imóvel</a>
-                    <a href="~/" class="btn btn-solid theme-primary">Criar outro imóvel</a>
-                    <a asp-action="ExportarTxt" asp-route-id="@house.Id" class="btn btn-solid theme-primary">Salvar em TXT</a>
-                    <button type="button" class="btn btn-solid theme-primary" onclick="window.print()">Imprimir</button>
+                    <a asp-action="Index" asp-route-id="@house.Id" class="btn btn-solid theme-primary">@LocalizationStrings.T("edit")</a>
+                    <a href="~/" class="btn btn-solid theme-primary">@LocalizationStrings.T("createAnother")</a>
+                    <a asp-action="ExportarTxt" asp-route-id="@house.Id" id="export-txt" class="btn btn-solid theme-primary">@LocalizationStrings.T("saveTxt")</a>
+                    <button type="button" class="btn btn-solid theme-primary" onclick="window.print()">@LocalizationStrings.T("print")</button>
                 </div>
             </div>
         </div>

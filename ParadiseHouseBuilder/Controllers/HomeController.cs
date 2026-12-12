@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ParadiseHouseBuilder.Data;
@@ -20,6 +21,22 @@ public class HomeController : Controller
     {
         _context = context;
         _priceCalculator = priceCalculator;
+    }
+
+    [HttpGet]
+    public IActionResult SetLanguage(string culture, string? returnUrl = null)
+    {
+        if (culture != "pt-BR" && culture != "en-US")
+        {
+            culture = "pt-BR";
+        }
+
+        Response.Cookies.Append(
+            CookieRequestCultureProvider.DefaultCookieName,
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
+            new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true });
+
+        return LocalRedirect(string.IsNullOrWhiteSpace(returnUrl) || !Url.IsLocalUrl(returnUrl) ? "/" : returnUrl);
     }
 
     [HttpGet]
@@ -61,7 +78,7 @@ public class HomeController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> ExportarTxt(int id)
+    public async Task<IActionResult> ExportarTxt(int id, string currency = "BRL")
     {
         var house = await LoadHouseAsync(id);
 
@@ -70,34 +87,52 @@ public class HomeController : Controller
             return NotFound();
         }
 
-        var culture = CultureInfo.GetCultureInfo("pt-BR");
+        var culture = CultureInfo.CurrentCulture;
+        var isEnglish = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
+        var currencyCode = (currency ?? "BRL").Trim().ToUpperInvariant();
+        if (currencyCode is not ("BRL" or "USD" or "EUR")) currencyCode = "BRL";
+        culture = currencyCode switch
+        {
+            "USD" => CultureInfo.GetCultureInfo("en-US"),
+            "EUR" => CultureInfo.GetCultureInfo("de-DE"),
+            _ => CultureInfo.GetCultureInfo("pt-BR")
+        };
+        var currencyRate = currencyCode switch
+        {
+            "USD" => 0.18m,
+            "EUR" => 0.16m,
+            _ => 1m
+        };
+        decimal ConvertFromBrl(decimal value) => decimal.Round(value * currencyRate, 2);
         var isApartment = string.Equals(house.Type, "apartamento", StringComparison.OrdinalIgnoreCase);
         var text = new StringBuilder();
 
         text.AppendLine("PARADISE HOUSE BUILDER");
-        text.AppendLine(isApartment ? "Apartamento confirmado!" : "Casa confirmada!");
+        text.AppendLine(isApartment ? LocalizationStrings.T("apartmentConfirmed") : LocalizationStrings.T("houseConfirmed"));
         text.AppendLine(new string('=', 30));
         text.AppendLine();
-        text.AppendLine("DETALHES DO IMÓVEL");
-        text.AppendLine($"Tipo: {DisplayLabels.HouseType(house.Type)}");
-        text.AppendLine($"Modalidade: {DisplayLabels.TransactionType(house.TransactionType)}");
-        text.AppendLine($"Endereço: {house.Address}");
-        text.AppendLine($"Número de quartos: {house.Bedrooms}");
-        text.AppendLine($"Número de banheiros: {house.Bathrooms}");
-        text.AppendLine($"Número de vagas de garagem: {house.ParkingSpaces}");
-        text.AppendLine($"Área em metros quadrados: {house.SquareFeet.ToString("0.##", culture)} m²");
+        text.AppendLine(isEnglish ? "PROPERTY DETAILS" : "DETALHES DO IMÓVEL");
+        text.AppendLine($"{(isEnglish ? "Type" : "Tipo")}: {DisplayLabels.HouseType(house.Type)}");
+        text.AppendLine($"{(isEnglish ? "Transaction" : "Modalidade")}: {DisplayLabels.TransactionType(house.TransactionType)}");
+        text.AppendLine($"{(isEnglish ? "Address" : "Endereço")}: {house.Address}");
+        text.AppendLine($"{LocalizationStrings.T("bedrooms")}: {house.Bedrooms}");
+        text.AppendLine($"{LocalizationStrings.T("bathrooms")}: {house.Bathrooms}");
+        text.AppendLine($"{LocalizationStrings.T("parking")}: {house.ParkingSpaces}");
+        text.AppendLine($"{LocalizationStrings.T("area")}: {house.SquareFeet.ToString("0.##", culture)} m²");
 
         if (house.IsRent)
         {
-            text.AppendLine($"Aluguel mensal: {house.Price.ToString("C", culture)}/mês");
+            text.AppendLine($"{LocalizationStrings.T("monthlyRent")} {ConvertFromBrl(house.Price).ToString("C", culture)}{LocalizationStrings.T("perMonth")}");
         }
         else
         {
-            text.AppendLine($"Preço {(isApartment ? "do Apartamento" : "da Casa")}: {house.Price.ToString("C", culture)}");
+            text.AppendLine($"{(isApartment ? LocalizationStrings.T("apartmentPrice") : LocalizationStrings.T("housePrice"))} {ConvertFromBrl(house.Price).ToString("C", culture)}");
         }
 
         text.AppendLine();
-        text.AppendLine($"PRODUTOS {(isApartment ? "NO APARTAMENTO" : "NA CASA")}");
+        text.AppendLine(isEnglish
+            ? (isApartment ? "PRODUCTS IN THE APARTMENT" : "PRODUCTS IN THE HOUSE")
+            : $"PRODUTOS {(isApartment ? "NO APARTAMENTO" : "NA CASA")}");
 
         var productGroups = house.Products
             .GroupBy(p => p.Place)
@@ -106,7 +141,7 @@ public class HomeController : Controller
 
         if (productGroups.Count == 0)
         {
-            text.AppendLine("Nenhum produto foi adicionado.");
+            text.AppendLine(isEnglish ? "No products were added." : "Nenhum produto foi adicionado.");
         }
         else
         {
@@ -118,7 +153,7 @@ public class HomeController : Controller
                 foreach (var product in group)
                 {
                     text.AppendLine($"- {product.Name}");
-                    text.AppendLine($"  {product.StockQuantity} × {product.Price.ToString("C", culture)} = {(product.Price * product.StockQuantity).ToString("C", culture)}");
+                    text.AppendLine($"  {product.StockQuantity} × {ConvertFromBrl(product.Price).ToString("C", culture)} = {ConvertFromBrl(product.Price * product.StockQuantity).ToString("C", culture)}");
 
                     if (!string.IsNullOrWhiteSpace(product.Description))
                     {
@@ -130,12 +165,12 @@ public class HomeController : Controller
 
         var productsTotal = house.Products.Sum(p => p.Price * p.StockQuantity);
         text.AppendLine();
-        text.AppendLine($"Total em produtos: {productsTotal.ToString("C", culture)}");
-        text.AppendLine($"Preço Total: {(house.Price + productsTotal).ToString("C", culture)}");
+        text.AppendLine($"{LocalizationStrings.T("productsTotal")} {ConvertFromBrl(productsTotal).ToString("C", culture)}");
+        text.AppendLine($"{LocalizationStrings.T("totalPrice")} {ConvertFromBrl(house.Price + productsTotal).ToString("C", culture)}");
 
         if (house.IsRent)
         {
-            text.AppendLine("Observação: 1º mês de aluguel + produtos");
+            text.AppendLine(isEnglish ? "Note: 1st month's rent + products" : "Observação: 1º mês de aluguel + produtos");
         }
 
         var fileName = isApartment

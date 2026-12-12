@@ -12,7 +12,7 @@
     var bathroomPrice = Model.Pricing.PricePerBathroom * (Model.House.IsRent ? rentRate : 1);
     var parkingPrice = Model.Pricing.PricePerParkingSpace * (Model.House.IsRent ? rentRate : 1);
     var areaPrice = Model.Pricing.Casa.PricePerSquareMeter * (Model.House.IsRent ? rentRate : 1);
-    var priceSuffix = Model.House.IsRent ? "/mês" : string.Empty;
+    var priceSuffix = Model.House.IsRent ? LocalizationStrings.T("perMonth") : string.Empty;
 
     var clientConfig = new
     {
@@ -30,7 +30,7 @@
 }
 
 <div class="text-center">
-    <h1 class="display-4">Crie uma casa</h1>
+    <h1 class="display-4">@LocalizationStrings.T("createHouse")</h1>
 
     @if (!ViewData.ModelState.IsValid)
     {
@@ -41,77 +41,77 @@
         <input type="hidden" asp-for="House.Id" />
 
         <section class="builder-section" aria-labelledby="casa-heading">
-            <h2 id="casa-heading">Casa</h2>
+            <h2 id="casa-heading">@LocalizationStrings.T("house")</h2>
             <div class="house-fields-grid text-start" id="casa">
                 <div class="house-field">
-                    <label for="type" class="form-label">Tipo:</label>
+                    <label for="type" class="form-label">@LocalizationStrings.T("type")</label>
                     <select asp-for="House.Type" id="type" class="form-select">
-                        <option value="casa">Casa (@casaPrice.ToString("C0")@priceSuffix)</option>
-                        <option value="apartamento">Apartamento (+@apartmentPriceDifference.ToString("C0")@priceSuffix)</option>
+                        <option value="casa">@LocalizationStrings.T("house") (@casaPrice.ToString("C0")@priceSuffix)</option>
+                        <option value="apartamento">@LocalizationStrings.T("apartment") (+@apartmentPriceDifference.ToString("C0")@priceSuffix)</option>
                     </select>
                 </div>
                 <fieldset class="house-field">
-                    <legend class="form-label">Modalidade:</legend>
+                    <legend class="form-label">@LocalizationStrings.T("modality")</legend>
                     <div class="btn-group w-100 modalidade-toggle">
                         <input type="radio" asp-for="House.TransactionType" value="compra" id="modalidade-compra" class="btn-check" autocomplete="off" />
-                        <label class="btn btn-modalidade" for="modalidade-compra">Compra</label>
+                        <label class="btn btn-modalidade" for="modalidade-compra">@LocalizationStrings.T("purchase")</label>
                         <input type="radio" asp-for="House.TransactionType" value="aluguel" id="modalidade-aluguel" class="btn-check" autocomplete="off" />
-                        <label class="btn btn-modalidade" for="modalidade-aluguel">Aluguel</label>
+                        <label class="btn btn-modalidade" for="modalidade-aluguel">@LocalizationStrings.T("rent")</label>
                     </div>
                     <span asp-validation-for="House.TransactionType" class="field-error"></span>
                 </fieldset>
                 <div class="house-field">
-                    <label for="address" class="form-label">Endereço:</label>
+                    <label for="address" class="form-label">@LocalizationStrings.T("address")</label>
                     <input asp-for="House.Address" type="text" id="address" class="form-control" required maxlength="300" />
                     <span asp-validation-for="House.Address" class="field-error"></span>
                 </div>
                 <div class="house-field">
-                    <label for="rooms" class="form-label">Número de quartos (<span id="bedroom-price">@bedroomPrice.ToString("C0")</span>/quarto):</label>
+                    <label for="rooms" class="form-label">@LocalizationStrings.T("bedrooms") (<span id="bedroom-price">@bedroomPrice.ToString("C0")</span>@LocalizationStrings.T("perBedroom")):</label>
                     <input asp-for="House.Bedrooms" type="number" id="rooms" class="form-control" min="1" max="10" required />
                     <span asp-validation-for="House.Bedrooms" class="field-error"></span>
                 </div>
                 <div class="house-field">
-                    <label for="bathrooms" class="form-label">Número de banheiros (<span id="bathroom-price">@bathroomPrice.ToString("C0")</span>/banheiro):</label>
+                    <label for="bathrooms" class="form-label">@LocalizationStrings.T("bathrooms") (<span id="bathroom-price">@bathroomPrice.ToString("C0")</span>@LocalizationStrings.T("perBathroom")):</label>
                     <input asp-for="House.Bathrooms" type="number" id="bathrooms" class="form-control" min="1" max="10" required />
                     <span asp-validation-for="House.Bathrooms" class="field-error"></span>
                 </div>
                 <div class="house-field">
-                    <label for="parking" class="form-label">Número de vagas de garagem (<span id="parking-price">@parkingPrice.ToString("C0")</span>/vaga):</label>
+                    <label for="parking" class="form-label">@LocalizationStrings.T("parking") (<span id="parking-price">@parkingPrice.ToString("C0")</span>@LocalizationStrings.T("perParking")):</label>
                     <input asp-for="House.ParkingSpaces" type="number" id="parking" class="form-control" min="0" max="5" required />
                     <span asp-validation-for="House.ParkingSpaces" class="field-error"></span>
                 </div>
                 <div class="house-field">
-                    <label for="squarefeet" class="form-label">Área em metros quadrados (<span id="area-price">@areaPrice.ToString("C0")</span>/m²):</label>
+                    <label for="squarefeet" class="form-label">@LocalizationStrings.T("area") (<span id="area-price">@areaPrice.ToString("C0")</span>@LocalizationStrings.T("perArea")):</label>
                     <input asp-for="House.SquareFeet" asp-format="{0:0}" type="number" id="squarefeet" class="form-control" min="10" max="1000" step="1" required />
                     <span asp-validation-for="House.SquareFeet" class="field-error"></span>
                 </div>
                 <div class="house-field">
-                    <label for="house-price" class="form-label" id="house-price-label">@(Model.House.IsRent ? "Aluguel mensal:" : "Preço da Casa:")</label>
-                    <input type="text" id="house-price" class="form-control read-only-price" value="@(Model.House.Price.ToString("C") + (Model.House.IsRent ? "/mês" : ""))" readonly />
+                    <label for="house-price" class="form-label" id="house-price-label">@(Model.House.IsRent ? LocalizationStrings.T("monthlyRent") : LocalizationStrings.T("housePrice"))</label>
+                    <input type="text" id="house-price" class="form-control read-only-price" value="@(Model.House.Price.ToString("C") + (Model.House.IsRent ? LocalizationStrings.T("perMonth") : ""))" readonly />
                 </div>
             </div>
         </section>
 
         <section class="builder-section" id="produtos" aria-labelledby="produtos-heading">
             <div class="product-section-header">
-                <h2 id="produtos-heading">Adicione os produtos para sua casa</h2>
-                <button type="button" class="btn btn-solid theme-primary" data-bs-toggle="modal" data-bs-target="#produto-dialog" id="adicionar-produto">Adicionar Produto</button>
+                <h2 id="produtos-heading">@LocalizationStrings.T("addProducts")</h2>
+                <button type="button" class="btn btn-solid theme-primary" data-bs-toggle="modal" data-bs-target="#produto-dialog" id="adicionar-produto">@LocalizationStrings.T("addProduct")</button>
             </div>
 
-            <div id="produtos-container" aria-live="polite" aria-label="Produtos adicionados" tabindex="0"></div>
+            <div id="produtos-container" aria-live="polite" aria-label="@LocalizationStrings.T("productsAdded")" tabindex="0"></div>
 
-            <p class="produtos-subtotal">Total em produtos: <strong id="produtos-total">@Model.ProductsTotal.ToString("C")</strong></p>
+            <p class="produtos-subtotal">@LocalizationStrings.T("productsTotal") <strong id="produtos-total">@Model.ProductsTotal.ToString("C")</strong></p>
         </section>
 
         <section class="builder-section confirmation-section" id="casa-confirmacao" aria-label="Confirmação da casa">
             <div class="confirmation-content">
                 <div class="confirmation-main">
                     <div class="total-field">
-                        <label for="price" class="form-label">Preço Total:</label>
+                        <label for="price" class="form-label">@LocalizationStrings.T("totalPrice")</label>
                         <input type="text" id="price" class="form-control read-only-price" value="@Model.TotalPrice.ToString("C")" readonly />
-                        <small class="total-dica text-start" id="total-dica" hidden="@(!Model.House.IsRent)">1º mês de aluguel + produtos</small>
+                        <small class="total-dica text-start" id="total-dica" hidden="@(!Model.House.IsRent)">@LocalizationStrings.T("rentHint")</small>
                     </div>
-                    <button type="submit" class="btn btn-solid theme-primary" id="confirmar-casa">Confirmar Casa</button>
+                    <button type="submit" class="btn btn-solid theme-primary" id="confirmar-casa">@LocalizationStrings.T("confirmHouse")</button>
                 </div>
             </div>
         </section>
@@ -121,34 +121,34 @@
         <div class="modal-dialog">
             <form class="modal-content text-white bg-dark" id="produto-form" style="background: #063a3d; background: linear-gradient(149deg, rgba(6, 58, 61, 1) 0%, rgba(92, 65, 8, 1) 100%);">
                 <div class="modal-header">
-                    <h1 class="modal-title fs-5" id="produto-dialog-label">Adicionar Produto</h1>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar" id="close-dialog"></button>
+                    <h1 class="modal-title fs-5" id="produto-dialog-label">@LocalizationStrings.T("addProduct")</h1>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="@LocalizationStrings.T("close")" id="close-dialog"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Preencha os detalhes do produto que deseja adicionar à sua casa.</p>
-                    <label for="product-name" class="form-label">Nome do Produto:</label>
+                    <p>@LocalizationStrings.T("productDetails")</p>
+                    <label for="product-name" class="form-label">@LocalizationStrings.T("productName")</label>
                     <input type="text" id="product-name" name="product-name" class="form-control" maxlength="200" pattern=".*\S.*" title="Informe o nome do produto." required />
                     <br />
-                    <label for="product-description" class="form-label">Descrição (opcional):</label>
+                    <label for="product-description" class="form-label">@LocalizationStrings.T("productDescription")</label>
                     <textarea id="product-description" name="product-description" class="form-control" rows="2" maxlength="1000"></textarea>
                     <br />
-                    <label for="product-quantity" class="form-label">Quantidade:</label>
+                    <label for="product-quantity" class="form-label">@LocalizationStrings.T("quantity")</label>
                     <input type="number" id="product-quantity" name="product-quantity" class="form-control" min="1" max="1000" value="1" required />
                     <br />
-                    <label for="product-price" class="form-label">Preço unitário (R$):</label>
+                    <label for="product-price" class="form-label" id="product-unit-price-label">@LocalizationStrings.T("unitPrice")</label>
                     <input type="number" id="product-price" name="product-price" class="form-control" min="0.01" step="0.01" value="0.00" required />
                     <br />
-                    <label for="product-place" class="form-label">Tipo de Lugar:</label>
+                    <label for="product-place" class="form-label">@LocalizationStrings.T("placeType")</label>
                     <select id="product-place" name="product-place" class="form-select" required>
-                        <option value="quarto">Quarto</option>
-                        <option value="banheiro">Banheiro</option>
-                        <option value="cozinha">Cozinha</option>
-                        <option value="sala">Sala</option>
+                        <option value="quarto">@LocalizationStrings.T("bedroom")</option>
+                        <option value="banheiro">@LocalizationStrings.T("bathroom")</option>
+                        <option value="cozinha">@LocalizationStrings.T("kitchen")</option>
+                        <option value="sala">@LocalizationStrings.T("livingRoom")</option>
                     </select>
                 </div>
                 <div class="modal-footer">
-                    <button type="submit" class="btn btn-solid theme-primary">Adicionar Produto</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancel-dialog">Cancelar</button>
+                    <button type="submit" class="btn btn-solid theme-primary">@LocalizationStrings.T("addProduct")</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancel-dialog">@LocalizationStrings.T("cancel")</button>
                 </div>
             </form>
         </div>

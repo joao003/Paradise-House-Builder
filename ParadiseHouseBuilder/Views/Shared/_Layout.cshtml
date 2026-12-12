@@ -1,5 +1,9 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@using System.Globalization
+@{
+    var isEnglish = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
+}
+<!DOCTYPE html>
+<html lang="@(isEnglish ? "en" : "pt-BR")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -25,8 +29,36 @@
     </div>
 
     <footer class="border-top footer text-white" style="background: #063a3d; background: linear-gradient(149deg, rgba(6, 58, 61, 1) 0%, rgba(92, 65, 8, 1) 100%);">
-        <div class="container">
-            &copy; 2026 - Paradise House Builder
+        <div class="container d-flex align-items-center justify-content-between gap-2">
+            <span class="footer-copy">
+                &copy; 2026 - Sand Web Video Editor
+                <a href="https://github.com/joao003/Paradise-House-Builder"><img src="~/githublogo.png" alt="GitHub" width="30" height="30" /></a>
+            </span>
+            <div class="footer-selects d-flex flex-column align-items-end gap-1">
+                <span class="lang-picker d-flex align-items-center gap-2">
+                    <label for="langSelect" class="small d-none d-sm-inline">@LocalizationStrings.T("language")</label>
+                    <select id="langSelect" class="form-select form-select-sm lang-select" aria-label="@LocalizationStrings.T("languageAria")">
+                        @if (isEnglish)
+                        {
+                            <option value="pt-BR">Português</option>
+                            <option value="en-US" selected>English</option>
+                        }
+                        else
+                        {
+                            <option value="pt-BR" selected>Português</option>
+                            <option value="en-US">English</option>
+                        }
+                    </select>
+                </span>
+                <span class="currency-picker d-flex align-items-center gap-2">
+                    <label for="currencySelect" class="small d-none d-sm-inline">@LocalizationStrings.T("currency")</label>
+                    <select id="currencySelect" class="form-select form-select-sm currency-select" aria-label="@LocalizationStrings.T("currencyAria")">
+                        <option value="BRL" selected>Reais (R$)</option>
+                        <option value="USD">Dólares (US$)</option>
+                        <option value="EUR">Euro (EUR)</option>
+                    </select>
+                </span>
+            </div>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
