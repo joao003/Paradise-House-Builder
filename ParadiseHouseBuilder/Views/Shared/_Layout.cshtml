@@ -1,0 +1,37 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Paradise House Builder</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ParadiseHouseBuilder.styles.css" asp-append-version="true" />
+    <link rel="icon" type="image/x-icon" href="~/favicon2.ico" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark text-white border-bottom box-shadow mb-3" style="background: #063a3d; background: linear-gradient(149deg, rgba(6, 58, 61, 1) 0%, rgba(92, 65, 8, 1) 100%);">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index"><img src="~/favicon2.ico" alt="Logo" class="navbar-brand" width="80px" height="80px" />Paradise House Builder</a>
+            </div>
+        </nav>
+    </header>
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-white" style="background: #063a3d; background: linear-gradient(149deg, rgba(6, 58, 61, 1) 0%, rgba(92, 65, 8, 1) 100%);">
+        <div class="container">
+            &copy; 2026 - Paradise House Builder
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

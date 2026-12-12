@@ -1,0 +1,161 @@
+﻿@model HouseBuilderViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Paradise Home Builder";
+    var rentRate = Model.Pricing.RentMonthlyRate;
+    var casaPrice = Model.House.IsRent
+        ? Model.Pricing.Casa.BasePrice * rentRate
+        : Model.Pricing.Casa.BasePrice;
+    var apartmentPriceDifference = (Model.Pricing.Apartamento.BasePrice - Model.Pricing.Casa.BasePrice)
+        * (Model.House.IsRent ? rentRate : 1);
+    var bedroomPrice = Model.Pricing.PricePerBedroom * (Model.House.IsRent ? rentRate : 1);
+    var bathroomPrice = Model.Pricing.PricePerBathroom * (Model.House.IsRent ? rentRate : 1);
+    var parkingPrice = Model.Pricing.PricePerParkingSpace * (Model.House.IsRent ? rentRate : 1);
+    var areaPrice = Model.Pricing.Casa.PricePerSquareMeter * (Model.House.IsRent ? rentRate : 1);
+    var priceSuffix = Model.House.IsRent ? "/mês" : string.Empty;
+
+    var clientConfig = new
+    {
+        pricing = Model.Pricing,
+        decimalSeparator = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator,
+        products = Model.House.Products.Select(p => new
+        {
+            name = p.Name,
+            description = p.Description,
+            price = p.Price,
+            stockQuantity = p.StockQuantity,
+            place = p.Place
+        })
+    };
+}
+
+<div class="text-center">
+    <h1 class="display-4">Crie uma casa</h1>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger text-start mt-3"></div>
+    }
+
+    <form asp-controller="Home" asp-action="Index" method="post" id="casa-form">
+        <input type="hidden" asp-for="House.Id" />
+
+        <section class="builder-section" aria-labelledby="casa-heading">
+            <h2 id="casa-heading">Casa</h2>
+            <div class="house-fields-grid text-start" id="casa">
+                <div class="house-field">
+                    <label for="type" class="form-label">Tipo:</label>
+                    <select asp-for="House.Type" id="type" class="form-select">
+                        <option value="casa">Casa (@casaPrice.ToString("C0")@priceSuffix)</option>
+                        <option value="apartamento">Apartamento (+@apartmentPriceDifference.ToString("C0")@priceSuffix)</option>
+                    </select>
+                </div>
+                <fieldset class="house-field">
+                    <legend class="form-label">Modalidade:</legend>
+                    <div class="btn-group w-100 modalidade-toggle">
+                        <input type="radio" asp-for="House.TransactionType" value="compra" id="modalidade-compra" class="btn-check" autocomplete="off" />
+                        <label class="btn btn-modalidade" for="modalidade-compra">Compra</label>
+                        <input type="radio" asp-for="House.TransactionType" value="aluguel" id="modalidade-aluguel" class="btn-check" autocomplete="off" />
+                        <label class="btn btn-modalidade" for="modalidade-aluguel">Aluguel</label>
+                    </div>
+                    <span asp-validation-for="House.TransactionType" class="field-error"></span>
+                </fieldset>
+                <div class="house-field">
+                    <label for="address" class="form-label">Endereço:</label>
+                    <input asp-for="House.Address" type="text" id="address" class="form-control" required maxlength="300" />
+                    <span asp-validation-for="House.Address" class="field-error"></span>
+                </div>
+                <div class="house-field">
+                    <label for="rooms" class="form-label">Número de quartos (<span id="bedroom-price">@bedroomPrice.ToString("C0")</span>/quarto):</label>
+                    <input asp-for="House.Bedrooms" type="number" id="rooms" class="form-control" min="1" max="10" required />
+                    <span asp-validation-for="House.Bedrooms" class="field-error"></span>
+                </div>
+                <div class="house-field">
+                    <label for="bathrooms" class="form-label">Número de banheiros (<span id="bathroom-price">@bathroomPrice.ToString("C0")</span>/banheiro):</label>
+                    <input asp-for="House.Bathrooms" type="number" id="bathrooms" class="form-control" min="1" max="10" required />
+                    <span asp-validation-for="House.Bathrooms" class="field-error"></span>
+                </div>
+                <div class="house-field">
+                    <label for="parking" class="form-label">Número de vagas de garagem (<span id="parking-price">@parkingPrice.ToString("C0")</span>/vaga):</label>
+                    <input asp-for="House.ParkingSpaces" type="number" id="parking" class="form-control" min="0" max="5" required />
+                    <span asp-validation-for="House.ParkingSpaces" class="field-error"></span>
+                </div>
+                <div class="house-field">
+                    <label for="squarefeet" class="form-label">Área em metros quadrados (<span id="area-price">@areaPrice.ToString("C0")</span>/m²):</label>
+                    <input asp-for="House.SquareFeet" asp-format="{0:0}" type="number" id="squarefeet" class="form-control" min="10" max="1000" step="1" required />
+                    <span asp-validation-for="House.SquareFeet" class="field-error"></span>
+                </div>
+                <div class="house-field">
+                    <label for="house-price" class="form-label" id="house-price-label">@(Model.House.IsRent ? "Aluguel mensal:" : "Preço da Casa:")</label>
+                    <input type="text" id="house-price" class="form-control read-only-price" value="@(Model.House.Price.ToString("C") + (Model.House.IsRent ? "/mês" : ""))" readonly />
+                </div>
+            </div>
+        </section>
+
+        <section class="builder-section" id="produtos" aria-labelledby="produtos-heading">
+            <div class="product-section-header">
+                <h2 id="produtos-heading">Adicione os produtos para sua casa</h2>
+                <button type="button" class="btn btn-solid theme-primary" data-bs-toggle="modal" data-bs-target="#produto-dialog" id="adicionar-produto">Adicionar Produto</button>
+            </div>
+
+            <div id="produtos-container" aria-live="polite" aria-label="Produtos adicionados" tabindex="0"></div>
+
+            <p class="produtos-subtotal">Total em produtos: <strong id="produtos-total">@Model.ProductsTotal.ToString("C")</strong></p>
+        </section>
+
+        <section class="builder-section confirmation-section" id="casa-confirmacao" aria-label="Confirmação da casa">
+            <div class="confirmation-content">
+                <div class="confirmation-main">
+                    <div class="total-field">
+                        <label for="price" class="form-label">Preço Total:</label>
+                        <input type="text" id="price" class="form-control read-only-price" value="@Model.TotalPrice.ToString("C")" readonly />
+                        <small class="total-dica text-start" id="total-dica" hidden="@(!Model.House.IsRent)">1º mês de aluguel + produtos</small>
+                    </div>
+                    <button type="submit" class="btn btn-solid theme-primary" id="confirmar-casa">Confirmar Casa</button>
+                </div>
+            </div>
+        </section>
+    </form>
+
+    <div class="modal fade" id="produto-dialog" tabindex="-1" aria-labelledby="produto-dialog-label" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content text-white bg-dark" id="produto-form" style="background: #063a3d; background: linear-gradient(149deg, rgba(6, 58, 61, 1) 0%, rgba(92, 65, 8, 1) 100%);">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="produto-dialog-label">Adicionar Produto</h1>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar" id="close-dialog"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Preencha os detalhes do produto que deseja adicionar à sua casa.</p>
+                    <label for="product-name" class="form-label">Nome do Produto:</label>
+                    <input type="text" id="product-name" name="product-name" class="form-control" maxlength="200" pattern=".*\S.*" title="Informe o nome do produto." required />
+                    <br />
+                    <label for="product-description" class="form-label">Descrição (opcional):</label>
+                    <textarea id="product-description" name="product-description" class="form-control" rows="2" maxlength="1000"></textarea>
+                    <br />
+                    <label for="product-quantity" class="form-label">Quantidade:</label>
+                    <input type="number" id="product-quantity" name="product-quantity" class="form-control" min="1" max="1000" value="1" required />
+                    <br />
+                    <label for="product-price" class="form-label">Preço unitário (R$):</label>
+                    <input type="number" id="product-price" name="product-price" class="form-control" min="0.01" step="0.01" value="0.00" required />
+                    <br />
+                    <label for="product-place" class="form-label">Tipo de Lugar:</label>
+                    <select id="product-place" name="product-place" class="form-select" required>
+                        <option value="quarto">Quarto</option>
+                        <option value="banheiro">Banheiro</option>
+                        <option value="cozinha">Cozinha</option>
+                        <option value="sala">Sala</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-solid theme-primary">Adicionar Produto</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancel-dialog">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="application/json" id="house-builder-config">@Json.Serialize(clientConfig)</script>
+    <script src="~/js/house-builder.js" asp-append-version="true"></script>
+}

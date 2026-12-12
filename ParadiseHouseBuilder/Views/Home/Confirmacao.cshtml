@@ -1,0 +1,130 @@
+@model HouseBuilderViewModel
+@{
+    var house = Model.House;
+    var isApartment = house.Type == "apartamento";
+    var typeLabel = DisplayLabels.HouseType(house.Type);
+    var confirmedTitle = isApartment ? "Apartamento confirmado!" : "Casa confirmada!";
+    ViewData["Title"] = confirmedTitle;
+
+    var placeOrder = new[] { "quarto", "banheiro", "cozinha", "sala" };
+    var productGroups = house.Products
+        .GroupBy(p => p.Place)
+        .OrderBy(g => Array.IndexOf(placeOrder, g.Key) is var i && i >= 0 ? i : placeOrder.Length)
+        .ToList();
+}
+
+<div class="text-center">
+    <svg class="confirmacao-selo" viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="#7ae376" stroke="#bfffbd" stroke-width="3" />
+        <path d="M19 33.5 L28 42 L45 24" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <h1 class="display-4">@confirmedTitle</h1>
+    <p class="lead">Seu imóvel foi salvo. Confira os detalhes abaixo.</p>
+
+    <section class="builder-section" aria-labelledby="casa-heading">
+        <h2 id="casa-heading">@typeLabel</h2>
+        <dl class="house-fields-grid resumo-grid text-start">
+            <div class="house-field">
+                <dt class="form-label">Tipo:</dt>
+                <dd class="form-control read-only-price">@typeLabel</dd>
+            </div>
+            <div class="house-field">
+                <dt class="form-label">Modalidade:</dt>
+                <dd class="form-control read-only-price">@DisplayLabels.TransactionType(house.TransactionType)</dd>
+            </div>
+            <div class="house-field resumo-endereco">
+                <dt class="form-label">Endereço:</dt>
+                <dd class="form-control read-only-price">@house.Address</dd>
+            </div>
+            <div class="house-field">
+                <dt class="form-label">Número de quartos:</dt>
+                <dd class="form-control read-only-price">@house.Bedrooms</dd>
+            </div>
+            <div class="house-field">
+                <dt class="form-label">Número de banheiros:</dt>
+                <dd class="form-control read-only-price">@house.Bathrooms</dd>
+            </div>
+            <div class="house-field">
+                <dt class="form-label">Número de vagas de garagem:</dt>
+                <dd class="form-control read-only-price">@house.ParkingSpaces</dd>
+            </div>
+            <div class="house-field">
+                <dt class="form-label">Área em metros quadrados:</dt>
+                <dd class="form-control read-only-price">@house.SquareFeet.ToString("0.##") m²</dd>
+            </div>
+            <div class="house-field">
+                @if (house.IsRent)
+                {
+                    <dt class="form-label">Aluguel mensal:</dt>
+                    <dd class="form-control read-only-price">@house.Price.ToString("C")/mês</dd>
+                }
+                else
+                {
+                    <dt class="form-label">Preço @(isApartment ? "do Apartamento" : "da Casa"):</dt>
+                    <dd class="form-control read-only-price">@house.Price.ToString("C")</dd>
+                }
+            </div>
+        </dl>
+    </section>
+
+    <section class="builder-section text-start" aria-labelledby="produtos-heading">
+        <h2 id="produtos-heading">Produtos @(isApartment ? "no apartamento" : "na casa")</h2>
+
+        @if (productGroups.Count == 0)
+        {
+            <p class="produtos-vazio">Nenhum produto foi adicionado.</p>
+        }
+
+        @if (productGroups.Count > 0)
+        {
+            <div id="produtos-container" aria-label="Lista de produtos" tabindex="0">
+                @foreach (var group in productGroups)
+                {
+                    <h3 class="produtos-grupo">@DisplayLabels.Place(group.Key)</h3>
+                    <div class="produtos-lista">
+                        @foreach (var product in group)
+                        {
+                            <div class="produto-item">
+                                <div class="produto-info">
+                                    <div class="produto-titulo">
+                                        <strong>@product.Name</strong>
+                                    </div>
+                                    <div class="produto-detalhe">
+                                        @product.StockQuantity × @product.Price.ToString("C") = @((product.Price * product.StockQuantity).ToString("C"))
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(product.Description))
+                                    {
+                                        <div class="produto-descricao">@product.Description</div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        <p class="produtos-subtotal">Total em produtos: <strong>@Model.ProductsTotal.ToString("C")</strong></p>
+    </section>
+
+    <section class="builder-section confirmation-section" aria-label="Preço total">
+        <div class="confirmation-content">
+            <div class="confirmation-main">
+                <div class="total-field">
+                    <span class="form-label d-block">Preço Total:</span>
+                    <div class="form-control read-only-price">@Model.TotalPrice.ToString("C")</div>
+                    @if (house.IsRent)
+                    {
+                        <small class="total-dica text-start">1º mês de aluguel + produtos</small>
+                    }
+                </div>
+                <div class="confirmacao-acoes">
+                    <a asp-action="Index" asp-route-id="@house.Id" class="btn btn-solid theme-primary">Editar imóvel</a>
+                    <a href="~/" class="btn btn-solid theme-primary">Criar outro imóvel</a>
+                    <a asp-action="ExportarTxt" asp-route-id="@house.Id" class="btn btn-solid theme-primary">Salvar em TXT</a>
+                    <button type="button" class="btn btn-solid theme-primary" onclick="window.print()">Imprimir</button>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
