@@ -1,17 +1,17 @@
 name: Deploy ASP.NET to Hostinger VPS
-
+ 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
-
+ 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
-
+ 
       - name: Deploy to Hostinger VPS
         uses: hostinger/deploy-on-vps@v2
         with:
@@ -19,3 +19,11 @@ jobs:
           virtual-machine: ${{ vars.HOSTINGER_VM_ID }}
           project-name: paradisehousebuilder
           docker-compose-path: docker-compose.yml
+          # Viram o .env do projeto na VPS. Senhas ficam nos Secrets do GitHub, nunca no repositório.
+          # Use senhas sem vírgula, espaço, $, # ou aspas (a action separa as variáveis por vírgula/linha).
+          environment-variables: |
+            MYSQL_ROOT_PASSWORD=${{ secrets.MYSQL_ROOT_PASSWORD }}
+            MYSQL_DATABASE=ParadiseHouseBuilder
+            MYSQL_USER=paradise
+            MYSQL_PASSWORD=${{ secrets.MYSQL_PASSWORD }}
+            DOMAIN=srv2259713.hstgr.cloud
