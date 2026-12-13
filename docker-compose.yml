@@ -1,28 +1,33 @@
 services:
   mysql:
     image: mysql:8.4
-    container_name: mvc_mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      # ":?" faz o deploy falhar com uma mensagem clara se a variável não foi definida
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ParadiseHouseBuilder}
+      # ATENÇÃO: MYSQL_USER não pode ser "root" (a imagem do MySQL recusa e o container não sobe)
+      MYSQL_USER: ${MYSQL_USER:?defina MYSQL_USER (diferente de root)}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?defina MYSQL_PASSWORD}
     ports:
-      - "3306:3306"
+      # Só acessível de dentro da própria VPS (para o MySQL Workbench via túnel SSH).
+      # Não exponha "3306:3306": deixaria o banco aberto para a internet.
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      # -h 127.0.0.1 força TCP: só fica "healthy" quando o MySQL definitivo estiver no ar
+      # (e não durante a inicialização do primeiro boot)
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 30s
 
   web:
     build:
       context: .
       dockerfile: ParadiseHouseBuilder/Dockerfile
-    container_name: mvc_web
     restart: unless-stopped
     expose:
       - "8080"
@@ -30,15 +35,16 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__DefaultConnection: "Server=mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};"
+      ConnectionStrings__DefaultConnection: "Server=mysql;Port=3306;Database=${MYSQL_DATABASE:-ParadiseHouseBuilder};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};"
     depends_on:
       mysql:
         condition: service_healthy
 
   caddy:
     image: caddy:2
+    restart: unless-stopped
     environment:
-      - DOMAIN=${DOMAIN}
+      - DOMAIN=${DOMAIN:?defina DOMAIN}
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -51,7 +57,6 @@ services:
       - caddy_config:/config
     depends_on:
       - web
-    restart: unless-stopped
 
 volumes:
   mysql_data:
@@ -61,20 +66,18 @@ volumes:
 configs:
   caddyfile:
     content: |
-      # https://dominio -> abre o app (HTTPS automático, Let's Encrypt)
+      # https://dominio -> abre o app (HTTPS automático com Let's Encrypt).
+      # O Caddy já redireciona http:// -> https:// sozinho para este endereço.
       {$$DOMAIN} {
+        encode zstd gzip
         reverse_proxy web:8080
       }
 
-      # https://www.dominio -> redireciona para https://dominio
-      www.{$$DOMAIN} {
-        redir https://{$$DOMAIN}{uri} permanent
-      }
-
-      # http://dominio e http://www.dominio -> redireciona para https://dominio
-      http://{$$DOMAIN}, http://www.{$$DOMAIN} {
-        redir https://{$$DOMAIN}{uri} permanent
-      }
+      # www -> sem www. Só descomente quando tiver domínio próprio com registro DNS "www"
+      # (o srvXXXX.hstgr.cloud não tem www, e o Caddy ficaria tentando emitir certificado à toa).
+      # www.{$$DOMAIN} {
+      #   redir https://{$$DOMAIN}{uri} permanent
+      # }
 
       # acesso pelo IP da VPS (http://IP) continua abrindo o app
       :80 {
