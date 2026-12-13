@@ -39,47 +39,22 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    networks:
+      # rede interna do projeto (para falar com o mysql)
+      default:
+      # rede compartilhada com o Caddy do sandwebvideoeditor, que é quem recebe
+      # o tráfego das portas 80/443 da VPS e repassa para "paradise-web:8080"
+      proxy:
+        aliases:
+          - paradise-web
 
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    environment:
-      - DOMAIN=${DOMAIN:?defina DOMAIN}
-    configs:
-      - source: caddyfile
-        target: /etc/caddy/Caddyfile
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - web
+# Sem serviço "caddy" aqui: só um container na VPS pode usar as portas 80/443,
+# e elas já são do Caddy do projeto sandwebvideoeditor.
 
 volumes:
   mysql_data:
-  caddy_data:
-  caddy_config:
 
-configs:
-  caddyfile:
-    content: |
-      # https://dominio -> abre o app (HTTPS automático com Let's Encrypt).
-      # O Caddy já redireciona http:// -> https:// sozinho para este endereço.
-      {$$DOMAIN} {
-        encode zstd gzip
-        reverse_proxy web:8080
-      }
-
-      # www -> sem www. Só descomente quando tiver domínio próprio com registro DNS "www"
-      # (o srvXXXX.hstgr.cloud não tem www, e o Caddy ficaria tentando emitir certificado à toa).
-      # www.{$$DOMAIN} {
-      #   redir https://{$$DOMAIN}{uri} permanent
-      # }
-
-      # acesso pelo IP da VPS (http://IP) continua abrindo o app
-      :80 {
-        reverse_proxy web:8080
-      }
+networks:
+  proxy:
+    # criada uma única vez na VPS com: docker network create proxy
+    external: true
