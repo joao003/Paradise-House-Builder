@@ -3,8 +3,10 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
+
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-ParadiseHouseBuilder}
+
       MYSQL_USER: ${MYSQL_USER:?defina MYSQL_USER (diferente de root)}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?defina MYSQL_PASSWORD}
     ports:
@@ -34,23 +36,29 @@ services:
       mysql:
         condition: service_healthy
     networks:
-      - default
-      - traefik-proxy
+      - default         # para falar com o mysql
+      - traefik-proxy   # para o Traefik da Hostinger chegar até o app
     labels:
       - traefik.enable=true
 
       - traefik.docker.network=traefik-proxy
+      - traefik.http.services.paradise.loadbalancer.server.port=8080
+      # http:// -> https:// já é feito pelo próprio Traefik da Hostinger, para todos os sites
 
-      - traefik.http.routers.paradise.rule=Host(`${DOMAIN:-paradisehousebuilder.com}`)
+      # https://DOMAIN (ex.: paradisehousebuilder.com) -> app, com certificado Let's Encrypt
+      - traefik.http.routers.paradise.rule=Host(`${DOMAIN:?defina DOMAIN}`)
       - traefik.http.routers.paradise.entrypoints=websecure
       - traefik.http.routers.paradise.tls.certresolver=letsencrypt
-      - traefik.http.services.paradise.loadbalancer.server.port=8080
 
-      - traefik.http.routers.paradise-http.rule=Host(`${DOMAIN:-paradisehousebuilder.com}`)
-      - traefik.http.routers.paradise-http.entrypoints=web
-      - traefik.http.routers.paradise-http.middlewares=paradise-https
-      - traefik.http.middlewares.paradise-https.redirectscheme.scheme=https
-      - traefik.http.middlewares.paradise-https.redirectscheme.permanent=true
+      # https://www.DOMAIN e o endereço antigo https://srv2259713.hstgr.cloud
+      # -> redirecionam para https://DOMAIN (mantendo o caminho da página)
+      - traefik.http.routers.paradise-alias.rule=Host(`www.${DOMAIN}`) || Host(`srv2259713.hstgr.cloud`)
+      - traefik.http.routers.paradise-alias.entrypoints=websecure
+      - traefik.http.routers.paradise-alias.tls.certresolver=letsencrypt
+      - traefik.http.routers.paradise-alias.middlewares=paradise-canonico
+      - traefik.http.middlewares.paradise-canonico.redirectregex.regex=^https?://[^/]+/(.*)
+      - traefik.http.middlewares.paradise-canonico.redirectregex.replacement=https://${DOMAIN}/$${1}
+      - traefik.http.middlewares.paradise-canonico.redirectregex.permanent=true
 
 volumes:
   mysql_data:
