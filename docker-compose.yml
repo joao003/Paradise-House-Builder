@@ -3,21 +3,15 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      # ":?" faz o deploy falhar com uma mensagem clara se a variável não foi definida
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-ParadiseHouseBuilder}
-      # ATENÇÃO: MYSQL_USER não pode ser "root" (a imagem do MySQL recusa e o container não sobe)
       MYSQL_USER: ${MYSQL_USER:?defina MYSQL_USER (diferente de root)}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?defina MYSQL_PASSWORD}
     ports:
-      # Só acessível de dentro da própria VPS (para o MySQL Workbench via túnel SSH).
-      # Não exponha "3306:3306": deixaria o banco aberto para a internet.
       - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      # -h 127.0.0.1 força TCP: só fica "healthy" quando o MySQL definitivo estiver no ar
-      # (e não durante a inicialização do primeiro boot)
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s
       timeout: 5s
@@ -40,21 +34,27 @@ services:
       mysql:
         condition: service_healthy
     networks:
-      # rede interna do projeto (para falar com o mysql)
-      default:
-      # rede compartilhada com o Caddy do sandwebvideoeditor, que é quem recebe
-      # o tráfego das portas 80/443 da VPS e repassa para "paradise-web:8080"
-      proxy:
-        aliases:
-          - paradise-web
+      - default
+      - traefik-proxy
+    labels:
+      - traefik.enable=true
 
-# Sem serviço "caddy" aqui: só um container na VPS pode usar as portas 80/443,
-# e elas já são do Caddy do projeto sandwebvideoeditor.
+      - traefik.docker.network=traefik-proxy
+
+      - traefik.http.routers.paradise.rule=Host(`${DOMAIN:-srv2259713.hstgr.cloud}`)
+      - traefik.http.routers.paradise.entrypoints=websecure
+      - traefik.http.routers.paradise.tls.certresolver=letsencrypt
+      - traefik.http.services.paradise.loadbalancer.server.port=8080
+
+      - traefik.http.routers.paradise-http.rule=Host(`${DOMAIN:-srv2259713.hstgr.cloud}`)
+      - traefik.http.routers.paradise-http.entrypoints=web
+      - traefik.http.routers.paradise-http.middlewares=paradise-https
+      - traefik.http.middlewares.paradise-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.paradise-https.redirectscheme.permanent=true
 
 volumes:
   mysql_data:
 
 networks:
-  proxy:
-    # criada uma única vez na VPS com: docker network create proxy
+  traefik-proxy:
     external: true
