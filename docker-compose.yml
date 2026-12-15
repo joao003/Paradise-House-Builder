@@ -41,12 +41,12 @@ services:
 
       - traefik.docker.network=traefik-proxy
 
-      - traefik.http.routers.paradise.rule=Host(`${DOMAIN:-srv2259713.hstgr.cloud}`)
+      - traefik.http.routers.paradise.rule=Host(`${DOMAIN:-paradisehousebuilder.com}`)
       - traefik.http.routers.paradise.entrypoints=websecure
       - traefik.http.routers.paradise.tls.certresolver=letsencrypt
       - traefik.http.services.paradise.loadbalancer.server.port=8080
 
-      - traefik.http.routers.paradise-http.rule=Host(`${DOMAIN:-srv2259713.hstgr.cloud}`)
+      - traefik.http.routers.paradise-http.rule=Host(`${DOMAIN:-paradisehousebuilder.com}`)
       - traefik.http.routers.paradise-http.entrypoints=web
       - traefik.http.routers.paradise-http.middlewares=paradise-https
       - traefik.http.middlewares.paradise-https.redirectscheme.scheme=https
